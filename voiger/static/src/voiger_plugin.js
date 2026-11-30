@@ -1,12 +1,10 @@
 import { Plugin, usePlugin } from "@odoo/owl";
-import { DialogPlugin } from "@web/core/dialog/dialog_plugin";
 import { _t } from "@web/core/l10n/translation";
 import { rpc } from "@web/core/network/rpc";
 import { NotificationPlugin } from "@web/core/notifications/notification_plugin";
 import { ORM } from "@web/core/orm_plugin";
 import { phoneCallHandlerRegistry } from "@web/core/phone/phone_call";
 import { services } from "@web/core/services";
-import { FormViewDialog } from "@web/views/view_dialogs/form_view_dialog";
 import { ActionPlugin } from "@web/webclient/actions/action_plugin";
 import { mount, voigerPanel } from "./voiger_panel";
 
@@ -80,7 +78,6 @@ export class VoigerPlugin extends Plugin {
     orm = usePlugin(ORM);
     notification = usePlugin(NotificationPlugin);
     action = usePlugin(ActionPlugin);
-    dialog = usePlugin(DialogPlugin);
     queues = new Map();
 
     setup() {
@@ -137,7 +134,7 @@ export class VoigerPlugin extends Plugin {
         } else if (contactId) {
             await this.openContact(contactId);
         } else {
-            this.offerNewContact(call);
+            await this.createContact(call);
         }
     }
 
@@ -151,33 +148,21 @@ export class VoigerPlugin extends Plugin {
         });
     }
 
-    offerNewContact(call) {
-        const close = this.notification.add(_t("%(phone)s is not an Odoo contact.", { phone: call.phone }), {
-            type: "info",
-            sticky: true,
-            buttons: [
-                {
-                    name: _t("Create contact"),
-                    primary: true,
-                    onClick: () => {
-                        close();
-                        this.dialog.add(FormViewDialog, {
-                            resModel: "res.partner",
-                            title: _t("New contact"),
-                            context: {
-                                default_phone: call.phone,
-                                ...(call.name ? { default_name: call.name } : {}),
-                                ...(call.email ? { default_email: call.email } : {}),
-                            },
-                            onRecordSaved: (record) => {
-                                this.serialize(call.key, () => this.contactCreated(call.key, record.resId));
-                                return this.openContact(record.resId);
-                            },
-                        });
-                    },
-                },
-            ],
-        });
+    async createContact(call) {
+        let partnerId;
+        try {
+            [partnerId] = await this.orm.create("res.partner", [
+                { name: call.name || call.phone, phone: call.phone, ...(call.email ? { email: call.email } : {}) },
+            ]);
+        } catch (error) {
+            console.warn("Voiger contact not created", error);
+            this.notification.add(_t("%(phone)s is not an Odoo contact, and you can't create contacts.", { phone: call.phone }), {
+                type: "warning",
+            });
+            return;
+        }
+        this.serialize(call.key, () => this.contactCreated(call.key, partnerId));
+        await this.openContact(partnerId);
     }
 
     async contactCreated(key, partnerId) {
