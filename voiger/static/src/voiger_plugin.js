@@ -134,17 +134,21 @@ export class VoigerPlugin extends Plugin {
                 _t("%(phone)s belongs to more than one Odoo contact, so this call isn't logged on any of them.", { phone: call.phone }),
                 { type: "warning", sticky: true }
             );
-        } else if (contactId && call.direction === "inbound") {
-            await this.action.doAction({
-                type: "ir.actions.act_window",
-                res_model: "res.partner",
-                res_id: contactId,
-                views: [[false, "form"]],
-                target: "current",
-            });
-        } else if (!contactId) {
+        } else if (contactId) {
+            await this.openContact(contactId);
+        } else {
             this.offerNewContact(call);
         }
+    }
+
+    async openContact(partnerId) {
+        await this.action.doAction({
+            type: "ir.actions.act_window",
+            res_model: "res.partner",
+            res_id: partnerId,
+            views: [[false, "form"]],
+            target: "current",
+        });
     }
 
     offerNewContact(call) {
@@ -165,8 +169,10 @@ export class VoigerPlugin extends Plugin {
                                 ...(call.name ? { default_name: call.name } : {}),
                                 ...(call.email ? { default_email: call.email } : {}),
                             },
-                            onRecordSaved: (record) =>
-                                this.serialize(call.key, () => this.contactCreated(call.key, record.resId)),
+                            onRecordSaved: (record) => {
+                                this.serialize(call.key, () => this.contactCreated(call.key, record.resId));
+                                return this.openContact(record.resId);
+                            },
                         });
                     },
                 },
