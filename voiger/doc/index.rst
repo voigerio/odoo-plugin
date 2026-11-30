@@ -27,8 +27,8 @@ contact, Odoo opens that contact.
 
 When a call ends, it is logged as a note on the record you called from, and on the lead's
 contact for a lead or opportunity. Other calls are logged on the one contact with that number;
-a number shared by several contacts is not logged on any of them. For a number that is no
-contact yet, click **Create contact** and the call is logged on the new contact.
+a number shared by several contacts is not logged on any of them. A number that is no contact
+yet gets a new contact, named after the number; Odoo opens it and the call is logged on it.
 
 The note shows the result, talk and hold time, who hung up, the queue, the agent and the
 Voiger call ID. Your Voiger notes, the AI summary and a link to the recording are added when
