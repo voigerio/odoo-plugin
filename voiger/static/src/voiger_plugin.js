@@ -102,7 +102,7 @@ export class VoigerPlugin extends Plugin {
         if (outcome === "no_country_code") {
             this.notification.add(_t("This number has no country code, so Voiger can't call it. Add the country code, for example +66."), { type: "warning" });
         } else if (outcome !== "accepted") {
-            this.notification.add(_t("Voiger couldn't start the call."), { type: "danger" });
+            this.notification.add(_t("Voiger couldn't start the call. Check that the number is complete and correct."), { type: "danger" });
         }
     }
 
